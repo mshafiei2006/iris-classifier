@@ -5,7 +5,9 @@ import matplotlib.pyplot as plt
 from sklearn.datasets import load_iris
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
-from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.tree import DecisionTreeClassifier
+import joblib 
+
 
 
 def parse_args():
@@ -17,6 +19,11 @@ def parse_args():
 
 def main():
     args = parse_args()
+
+    # 0. Define outputs directory (project_root/outputs)
+    base_dir = os.path.dirname(os.path.dirname(__file__))
+    outputs_dir = os.path.join(base_dir, "outputs")
+    os.makedirs(outputs_dir, exist_ok=True)
 
     # 1. Load data
     iris = load_iris()
@@ -34,7 +41,9 @@ def main():
     # 3. Model training
     model = DecisionTreeClassifier(random_state=args.random_state)
     model.fit(X_train, y_train)
-
+    model_path = os.path.join(outputs_dir, "model.joblib")
+    joblib.dump(model, model_path)
+    
     # 4. Evaluation
     y_pred = model.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
@@ -49,16 +58,19 @@ def main():
     print(cm)
 
     # 5. Save confusion-matrix figure
-    outputs_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "outputs")
-    os.makedirs(outputs_dir, exist_ok=True)
-
     plt.figure(figsize=(5, 4))
     plt.imshow(cm, interpolation="nearest", cmap=plt.cm.Blues)
-    plt.title("Confusion Matrix")
     plt.colorbar()
     tick_marks = range(len(iris.target_names))
     plt.xticks(tick_marks, iris.target_names, rotation=45)
     plt.yticks(tick_marks, iris.target_names)
+    for i in range(cm.shape[0]):
+        for j in range(cm.shape[1]):
+            plt.text(
+                j, i, cm[i, j],
+                ha="center", va="center", color="black"
+            )
+        plt.title("Confusion Matrix")
 
     plt.xlabel("Predicted label")
     plt.ylabel("True label")
@@ -66,6 +78,8 @@ def main():
 
     output_path = os.path.join(outputs_dir, "confusion_matrix.png")
     plt.savefig(output_path)
+    
+    print(f"\nSaved model to: {model_path}")
     print(f"\nSaved confusion matrix figure to: {output_path}")
 
 
